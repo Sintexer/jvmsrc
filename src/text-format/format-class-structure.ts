@@ -11,6 +11,9 @@ export const DEFAULT_CLASS_STRUCTURE_SCOPE: ClassStructureScope = 'overview';
 
 export const DEFAULT_MAX_INHERITED_METHODS = 40;
 
+/** Overview prints compact signatures (no Javadoc) up to this many declared methods; above it, a name list. */
+export const OVERVIEW_SIGNATURE_MAX_METHODS = 12;
+
 /** Overview lists fields when the type is field-heavy (constants-style). */
 export const FIELD_HEAVY_MIN_FIELDS = 8;
 export const FIELD_HEAVY_MAX_NON_CTOR_METHODS = 2;
@@ -95,7 +98,12 @@ export function formatClassStructureText(
 
   if (scope === 'overview') {
     lines.push('');
-    if (declared.length > 0) {
+    if (declared.length > 0 && declared.length <= OVERVIEW_SIGNATURE_MAX_METHODS) {
+      lines.push(`Declared methods (${declared.length}):`);
+      for (const m of declared) {
+        lines.push(formatClassStructureMethodLine(m));
+      }
+    } else if (declared.length > 0) {
       // Overloads collapse to `name×N` so a 4-overload method costs one entry, not four.
       const counts = new Map<string, number>();
       for (const m of declared) {

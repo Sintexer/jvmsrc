@@ -157,7 +157,7 @@ const getClassStructureInputSchema = z.looseObject({
   className: z.string().min(1).describe(D.className),
   scope: classStructureScopeSchema
     .optional()
-    .describe('overview (default): purpose + method names; declared: all signatures; effective: + inherited.'),
+    .describe('overview (default): purpose + method names (signatures if ≤12 methods); declared: all signatures; effective: + inherited.'),
   projectRoot: z.string().optional().describe(D.projectRoot),
   modulePath: z.string().optional().describe(D.modulePath),
   configuration: z.string().optional().describe(D.configuration),

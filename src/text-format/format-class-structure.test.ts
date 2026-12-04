@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { GetClassStructureSuccess } from '../class-structure/types.js';
 import { formatClassStructureMethodLine } from './format-method-line.js';
-import { formatClassStructureText } from './format-class-structure.js';
+import { formatClassStructureText, OVERVIEW_SIGNATURE_MAX_METHODS } from './format-class-structure.js';
 
 const baseResult: GetClassStructureSuccess = {
   ok: true,
@@ -86,14 +86,35 @@ test('formatClassStructureMethodLine abbreviates public static', () => {
   expect(line).toBe('  Ps void empty()');
 });
 
-test('formatClassStructureText overview omits signature lines', () => {
+test('shouldListSignaturesInOverviewWhenClassHasFewDeclaredMethods', () => {
   const text = formatClassStructureText(baseResult, { scope: 'overview', classPurpose: 'Adds numbers.' });
   expect(text).toContain('Purpose: Adds numbers.');
-  expect(text).toContain('Declared method names');
-  expect(text).toContain('calculate');
-  expect(text).not.toContain('long price');
+  expect(text).toContain('Declared methods (1):');
+  expect(text).toContain('P long calculate(long price, long quantity)');
+  expect(text).not.toContain('Declared method names');
   expect(text).toContain('Inherited methods: 1');
   expect(text).toContain('Fields: 1 (use scope=declared to list)');
+});
+
+function declaredMethods(count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    ...baseResult.methods[0]!,
+    name: `m${i}`,
+    jvmMethodName: `m${i}`,
+    inherited: false as const,
+  }));
+}
+
+test('shouldListSignaturesInOverviewWhenDeclaredMethodsEqualLimit', () => {
+  const text = formatClassStructureText({ ...baseResult, methods: declaredMethods(OVERVIEW_SIGNATURE_MAX_METHODS) }, { scope: 'overview' });
+  expect(text).toContain(`Declared methods (${OVERVIEW_SIGNATURE_MAX_METHODS}):`);
+  expect(text).toContain('long m0(long price, long quantity)');
+});
+
+test('shouldKeepNameListInOverviewWhenDeclaredMethodsExceedLimit', () => {
+  const text = formatClassStructureText({ ...baseResult, methods: declaredMethods(OVERVIEW_SIGNATURE_MAX_METHODS + 1) }, { scope: 'overview' });
+  expect(text).toContain(`Declared method names (${OVERVIEW_SIGNATURE_MAX_METHODS + 1}):`);
+  expect(text).not.toContain('long price');
 });
 
 test('formatClassStructureText overview lists fields for field-heavy constants class', () => {
@@ -194,6 +215,7 @@ test('formatClassStructureText declared field line uses compact modifiers', () =
 
 test('overview collapses overloads to name×N', () => {
   const method = (name: string) => ({ name, jvmMethodName: name, inherited: false }) as never;
+  const filler = Array.from({ length: OVERVIEW_SIGNATURE_MAX_METHODS }, (_, i) => method(`z${i}`));
   const text = formatClassStructureText({
     className: 'a.B',
     kind: 'class',
@@ -201,11 +223,11 @@ test('overview collapses overloads to name×N', () => {
     interfaces: [],
     typeParameters: [],
     fields: [],
-    methods: [method('of'), method('of'), method('of'), method('copy')],
+    methods: [method('of'), method('of'), method('of'), method('copy'), ...filler],
     sourceAvailable: true,
     provenance: { kind: 'classpathJar', coordinates: { group: 'g', name: 'a', version: '1' }, jarPath: '/x.jar' },
   } as never);
-  expect(text).toContain('Declared method names (4): of×3, copy');
+  expect(text).toContain(`Declared method names (${4 + OVERVIEW_SIGNATURE_MAX_METHODS}): of×3, copy, z0`);
 });
 
 test('shouldOmitSourceFooterFieldsInOverviewWhenOriginalJava', () => {
