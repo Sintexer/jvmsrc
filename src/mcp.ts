@@ -104,6 +104,10 @@ const getClassSourceInputSchema = z.looseObject({
   forceRefresh: z.boolean().optional().describe(D.forceRefresh),
   startLine: z.number().int().positive().optional().describe('First line (1-based); needs endLine.'),
   endLine: z.number().int().positive().optional().describe('Last line; needs startLine.'),
+  wholeFile: z
+    .boolean()
+    .optional()
+    .describe('Return the whole file even when large (default: method outline above ~6KiB).'),
 });
 
 const searchClassesInputSchema = z.looseObject({
@@ -286,6 +290,7 @@ export function createMcpServer(): McpServer {
           configuration: args.configuration,
           includeTest: Boolean(args.includeTest),
           forceRefresh: Boolean(args.forceRefresh),
+          outlineLargeSource: !args.wholeFile,
           excerpt:
             methodNames !== undefined || args.startLine !== undefined || args.endLine !== undefined
               ? {

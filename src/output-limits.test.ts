@@ -3,6 +3,8 @@ import {
   capSourceText,
   checkUnscopedFullSourceSize,
   DEFAULT_MAX_FULL_SOURCE_CHARS,
+  DEFAULT_MAX_UNSCOPED_SOURCE_CHARS,
+  maxUnscopedSourceChars,
   DEFAULT_MAX_SOURCE_OUTPUT_CHARS,
 } from './output-limits.js';
 
@@ -51,5 +53,21 @@ test('checkUnscopedFullSourceSize refuses oversized unscoped source', () => {
     } else {
       process.env.JVMSRC_MAX_FULL_SOURCE_CHARS = prev;
     }
+  }
+});
+
+test('shouldDefaultUnscopedSourceLimitTo6KiBBelowTheHardRefusal', () => {
+  expect(DEFAULT_MAX_UNSCOPED_SOURCE_CHARS).toBe(6 * 1024);
+  expect(DEFAULT_MAX_UNSCOPED_SOURCE_CHARS).toBeLessThan(DEFAULT_MAX_FULL_SOURCE_CHARS);
+});
+
+test('shouldReadUnscopedSourceLimitFromEnvWhenSet', () => {
+  const prev = process.env.JVMSRC_MAX_UNSCOPED_SOURCE_CHARS;
+  process.env.JVMSRC_MAX_UNSCOPED_SOURCE_CHARS = '123';
+  try {
+    expect(maxUnscopedSourceChars()).toBe(123);
+  } finally {
+    if (prev === undefined) delete process.env.JVMSRC_MAX_UNSCOPED_SOURCE_CHARS;
+    else process.env.JVMSRC_MAX_UNSCOPED_SOURCE_CHARS = prev;
   }
 });

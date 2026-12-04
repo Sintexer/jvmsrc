@@ -107,7 +107,7 @@ describe('advertised input schemas', () => {
         name: 'get_class_source',
         title: 'Get JVM source for a class',
         description:
-          "Read a dependency class's source (Java, Kotlin, Scala, Groovy), ideally only specific methods via methodNames (or startLine/endLine; Scala/Groovy: startLine/endLine only). Use only when you need the implementation, not names or signatures. Sources JAR if present, else decompiled (sourceAvailable=false). Whole files over ~64KiB are refused: pass methodNames.",
+          "Read a dependency class's source (Java, Kotlin, Scala, Groovy), ideally only specific methods via methodNames (or startLine/endLine; Scala/Groovy: startLine/endLine only). Use only when you need the implementation, not names or signatures. Sources JAR if present, else decompiled (sourceAvailable=false). Whole files over ~6KiB return a method outline: pass methodNames or startLine/endLine, or wholeFile: true. Files over ~64KiB are refused even then.",
       },
       {
         name: 'find_in_class_source',
@@ -231,4 +231,9 @@ describe('tolerated inputs', () => {
     });
     expect(text(r)).toContain('does not exist');
   });
+});
+
+test('shouldAdvertiseWholeFileOnlyOnGetClassSource', () => {
+  expect(props('get_class_source')).toContain('wholeFile');
+  expect(props('get_class_structure')).not.toContain('wholeFile');
 });

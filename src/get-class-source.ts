@@ -7,7 +7,8 @@ import { resolveClassScopeOrError } from './extractor/canonicalize-class-name.js
 import type { ResolveOptions } from './resolvers/base.js';
 import { createSourcesJarResolver } from './sources-jar-resolver.js';
 import { resolveWithResolutionCache } from './resolve-with-cache.js';
-import { capSourceText, checkUnscopedFullSourceSize } from './output-limits.js';
+import { capSourceText, checkUnscopedFullSourceSize, maxUnscopedSourceChars } from './output-limits.js';
+import { buildSourceOutline } from './source-outline.js';
 import {
   createClasspathSupertypeResolver,
   applySourceExcerptWithInheritance,
@@ -32,6 +33,11 @@ export type GetClassSourceOptions = {
   forceRefresh?: boolean;
   /** When set, return only matching method bodies and/or a line range. */
   excerpt?: SourceExcerptRequest;
+  /**
+   * Agent-facing mode (MCP): an unscoped full file larger than `JVMSRC_MAX_UNSCOPED_SOURCE_CHARS`
+   * returns a method outline (`outlineOnly: true`) instead of the body. Off for CLI and library.
+   */
+  outlineLargeSource?: boolean;
   /**
    * Internal (find-in-class): return the whole compilation unit without the agent-facing size
    * refusal / truncation, because the caller only emits matching hits, never the source itself.
@@ -68,6 +74,7 @@ async function applyExcerptToSuccess(
   extracted: Extract<ClassSourceLookupResult, { ok: true }>,
   excerptRequest: SourceExcerptRequest | undefined,
   supertypeResolver: ReturnType<typeof createClasspathSupertypeResolver> | undefined,
+  outlineLargeSource: boolean,
 ): Promise<ClassSourceLookupResult> {
   const merged = excerptRequest
     ? {
@@ -96,6 +103,14 @@ async function applyExcerptToSuccess(
   }
   if (applied.excerpt === undefined) {
     const { compilationUnit: _unit, ...sliced } = extracted;
+    if (outlineLargeSource && sliced.source.length > maxUnscopedSourceChars()) {
+      return {
+        ...sliced,
+        source: buildSourceOutline(sliced.source, sliced.className, sliced.sourceLanguage),
+        outlineOnly: true,
+        sourceLength: sliced.source.length,
+      };
+    }
     return refuseOrCapUnscopedFullSource(sliced);
   }
   const { compilationUnit: _unit, ...rest } = extracted;
@@ -274,7 +289,7 @@ export async function getClassSource(
     });
     const withExcerpt = opts.rawForSearch
       ? compilationUnitResult(extracted)
-      : await applyExcerptToSuccess(extracted, opts.excerpt, supertypeResolver);
+      : await applyExcerptToSuccess(extracted, opts.excerpt, supertypeResolver, Boolean(opts.outlineLargeSource));
     if (!withExcerpt.ok) {
       const err = withExcerpt.error;
       const diag = recordFailureDiagnostic({

@@ -180,8 +180,10 @@ export type ClassSourceLookupResult =
       compilationUnit?: string;
       /** True when `source` was truncated to `JVMSRC_MAX_SOURCE_OUTPUT_CHARS`. */
       outputTruncated?: boolean;
-      /** Original UTF-16 length before truncation. */
+      /** Original UTF-16 length before truncation or outlining. */
       sourceLength?: number;
+      /** True when `source` is a method outline (MCP default for large unscoped files), not the file body. */
+      outlineOnly?: boolean;
     }
   | { ok: false; error: ClassSourceError; diagnosticId?: string; hint?: string };
 

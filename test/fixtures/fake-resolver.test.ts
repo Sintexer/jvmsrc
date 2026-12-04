@@ -379,6 +379,34 @@ describe('pluggable fake resolver end-to-end', () => {
     }
   });
 
+  test('shouldReturnOutlineOnlyWhenUnscopedSourceExceedsLimitAndOutlineRequested', async () => {
+    const prev = process.env.JVMSRC_MAX_UNSCOPED_SOURCE_CHARS;
+    process.env.JVMSRC_MAX_UNSCOPED_SOURCE_CHARS = '10';
+    try {
+      const outlined = await getClassSource('com.fake.Greeter', { projectRoot: projectDir, outlineLargeSource: true });
+      expect(outlined.ok).toBe(true);
+      if (outlined.ok) {
+        expect(outlined.outlineOnly).toBe(true);
+        expect(outlined.sourceLength).toBeGreaterThan(10);
+        expect(outlined.source).toContain('jvmsrc outline of com.fake.Greeter');
+        expect(outlined.source).toContain('greet');
+      }
+      const whole = await getClassSource('com.fake.Greeter', { projectRoot: projectDir, outlineLargeSource: false });
+      expect(whole.ok && whole.outlineOnly).toBeFalsy();
+      const cli = await getClassSource('com.fake.Greeter', { projectRoot: projectDir });
+      expect(cli.ok && cli.outlineOnly).toBeFalsy();
+      const excerpt = await getClassSource('com.fake.Greeter', {
+        projectRoot: projectDir,
+        outlineLargeSource: true,
+        excerpt: { methodNames: ['greet'] },
+      });
+      expect(excerpt.ok && excerpt.outlineOnly).toBeFalsy();
+    } finally {
+      if (prev === undefined) delete process.env.JVMSRC_MAX_UNSCOPED_SOURCE_CHARS;
+      else process.env.JVMSRC_MAX_UNSCOPED_SOURCE_CHARS = prev;
+    }
+  });
+
   test('emits dynamic CLI progress labels using resolver.displayName', async () => {
     const origIsTTY = process.stderr.isTTY;
     const origConsoleError = console.error;

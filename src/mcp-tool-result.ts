@@ -144,6 +144,8 @@ export type McpClassSourceSuccessPayload = {
   provenance: SourcesJarProvenance | DecompiledProvenance | InterprojectProvenance;
   excerpt?: SourceExcerptInfo;
   outputTruncated?: boolean;
+  /** `source` is a method outline of a large file, not the body. */
+  outlineOnly?: boolean;
   sourceLength?: number;
 };
 
@@ -535,6 +537,7 @@ export function mcpToolResultFromClassSource(result: ClassSourceLookupResult, qu
       provenance: result.provenance,
       ...(result.excerpt !== undefined ? { excerpt: result.excerpt } : {}),
       ...(result.outputTruncated ? { outputTruncated: true, sourceLength: result.sourceLength } : {}),
+      ...(result.outlineOnly ? { outlineOnly: true, sourceLength: result.sourceLength } : {}),
     };
     return returnFullPlain(`Retrieved source for ${result.className}.`, payload);
   }

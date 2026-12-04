@@ -35,7 +35,7 @@ export const MCP_TOOL_COPY = {
 
   get_class_source: {
     title: 'Get JVM source for a class',
-    description: `Read a dependency class's source (Java, Kotlin, Scala, Groovy), ideally only specific methods via methodNames (or startLine/endLine; Scala/Groovy: startLine/endLine only). Use only when you need the implementation, not names or signatures. Sources JAR if present, else decompiled (sourceAvailable=false). Whole files over ~64KiB are refused: pass methodNames.`,
+    description: `Read a dependency class's source (Java, Kotlin, Scala, Groovy), ideally only specific methods via methodNames (or startLine/endLine; Scala/Groovy: startLine/endLine only). Use only when you need the implementation, not names or signatures. Sources JAR if present, else decompiled (sourceAvailable=false). Whole files over ~6KiB return a method outline: pass methodNames or startLine/endLine, or wholeFile: true. Files over ~64KiB are refused even then.`,
   },
 
   resolve_dependencies: {

@@ -17,6 +17,8 @@ export const mcpClassSourceToolPayloadSchema = z.union([
     sourceLanguage: sourceLanguageSchema,
     className: z.string(),
     provenance: provenanceSchema,
+    outlineOnly: z.boolean().optional(),
+    sourceLength: z.number().optional(),
     excerpt: z
       .object({
         excerpted: z.literal(true),

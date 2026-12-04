@@ -306,6 +306,7 @@ jvmsrc mcp                                                     # run as MCP serv
 | `JVMSRC_PROJECT_ROOT` | Default project root when MCP `projectRoot` / CLI `-p` is omitted and the client sends no workspace roots (falls back to the working directory) |
 | `JVMSRC_MAX_SOURCE_OUTPUT_CHARS` | Max source body size (default 524288) |
 | `JVMSRC_MAX_FULL_SOURCE_CHARS` | Unscoped full-file `get_class_source` larger than this is refused with `SOURCE_OUTPUT_TOO_LARGE` (default 65536) |
+| `JVMSRC_MAX_UNSCOPED_SOURCE_CHARS` | MCP `get_class_source` without `methodNames`/line range returns a method outline (`outlineOnly`) above this size; pass `wholeFile: true` for the body (default 6144). CLI `get` always prints the whole file |
 | `JVMSRC_GRADLE_TIMEOUT_MS` | Gradle timeout |
 | `JVMSRC_USE_SYSTEM_GRADLE` | `1` = run `gradle` on `PATH`, not the project's `./gradlew` (see [SECURITY.md](SECURITY.md#gradle-wrapper-trust)) |
 | `JVMSRC_MAVEN_TIMEOUT_MS` | Maven timeout (default 600000) |

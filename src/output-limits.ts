@@ -6,6 +6,12 @@ export const DEFAULT_MAX_SOURCE_OUTPUT_CHARS = 512 * 1024;
 /** Refuse unscoped full-source responses above this size (require methodNames / line range). */
 export const DEFAULT_MAX_FULL_SOURCE_CHARS = 64 * 1024;
 
+/**
+ * Agent-facing (MCP) limit: an unscoped full file above this gets a method outline instead of the
+ * body unless `wholeFile` is set. CLI and library keep returning the whole file.
+ */
+export const DEFAULT_MAX_UNSCOPED_SOURCE_CHARS = 6 * 1024;
+
 export type CapSourceTextResult = {
   text: string;
   truncated: boolean;
@@ -14,6 +20,10 @@ export type CapSourceTextResult = {
 
 export function maxSourceOutputChars(): number {
   return parsePositiveIntEnv('JVMSRC_MAX_SOURCE_OUTPUT_CHARS', DEFAULT_MAX_SOURCE_OUTPUT_CHARS);
+}
+
+export function maxUnscopedSourceChars(): number {
+  return parsePositiveIntEnv('JVMSRC_MAX_UNSCOPED_SOURCE_CHARS', DEFAULT_MAX_UNSCOPED_SOURCE_CHARS);
 }
 
 export function maxFullSourceChars(): number {

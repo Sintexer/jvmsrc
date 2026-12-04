@@ -477,3 +477,14 @@ test('shouldLabelJavadocSearchWhenDocsHitsReturned', () => {
   const full = mcpToolResultFromSearchInArtifact(result, { projectRoot: '/p', full: true });
   expect(full.structuredContent).toMatchObject({ docsSource: 'javadoc-jar' });
 });
+
+test('shouldFlagOutlineOnlyInFullPayloadAndNotAddTruncationNoteInCompactText', () => {
+  const outline = { ...okSource, source: '// jvmsrc outline of x', outlineOnly: true, sourceLength: 20000 };
+  const full = mcpToolResultFromClassSource(outline, { ...query, full: true });
+  expect((full.structuredContent as { outlineOnly?: boolean; sourceLength?: number }).outlineOnly).toBe(true);
+  expect((full.structuredContent as { sourceLength?: number }).sourceLength).toBe(20000);
+  const compact = mcpToolResultFromClassSource(outline, query);
+  const text = (compact.content[0] as { text: string }).text;
+  expect(text).toContain('jvmsrc outline');
+  expect(text).not.toContain('truncated');
+});
