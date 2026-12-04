@@ -207,3 +207,17 @@ test('overview collapses overloads to name×N', () => {
   } as never);
   expect(text).toContain('Declared method names (4): of×3, copy');
 });
+
+test('shouldOmitSourceFooterFieldsInOverviewWhenOriginalJava', () => {
+  const text = formatClassStructureText({ ...baseResult, sourceLanguage: 'java' } as never);
+  expect(text).not.toContain('sourceAvailable');
+  expect(text).not.toContain('sourceLanguage');
+});
+
+test('shouldPrintSourceFooterFieldsInDeclaredScopeWhenDecompiledKotlin', () => {
+  const text = formatClassStructureText({ ...baseResult, sourceAvailable: false, sourceLanguage: 'kotlin' } as never, {
+    scope: 'declared',
+  });
+  expect(text).toContain('sourceAvailable: false');
+  expect(text).toContain('sourceLanguage: kotlin');
+});

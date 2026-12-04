@@ -23,6 +23,18 @@ export type FormatClassStructureOptions = {
   classPurpose?: string | null;
 };
 
+/** Compact text states only the non-default case: decompiled (`sourceAvailable: false`) or non-Java source. */
+function sourceFooterLines(result: GetClassStructureSuccess): string[] {
+  const lines: string[] = [];
+  if (!result.sourceAvailable) {
+    lines.push('sourceAvailable: false');
+  }
+  if (result.sourceLanguage && result.sourceLanguage !== 'java') {
+    lines.push(`sourceLanguage: ${result.sourceLanguage}`);
+  }
+  return lines;
+}
+
 function kindLabel(kind: ClassStructureKind): string {
   return kind;
 }
@@ -118,10 +130,7 @@ export function formatClassStructureText(
     }
     lines.push('');
     lines.push(formatProvenanceLine(result.provenance));
-    lines.push(`sourceAvailable: ${result.sourceAvailable}`);
-    if (result.sourceLanguage) {
-      lines.push(`sourceLanguage: ${result.sourceLanguage}`);
-    }
+    lines.push(...sourceFooterLines(result));
     return lines.join('\n');
   }
 
@@ -158,10 +167,7 @@ export function formatClassStructureText(
 
     lines.push('');
     lines.push(formatProvenanceLine(result.provenance));
-    lines.push(`sourceAvailable: ${result.sourceAvailable}`);
-    if (result.sourceLanguage) {
-      lines.push(`sourceLanguage: ${result.sourceLanguage}`);
-    }
+    lines.push(...sourceFooterLines(result));
     return lines.join('\n');
   }
 

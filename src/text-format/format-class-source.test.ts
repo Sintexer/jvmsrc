@@ -47,4 +47,21 @@ describe('formatClassSourceCompactText', () => {
     const text = formatClassSourceCompactText(result);
     expect(text).not.toContain('inherited from');
   });
+
+  test('shouldOmitSourceAvailableAndLanguageWhenOriginalJavaSource', () => {
+    const text = formatClassSourceCompactText(successResult());
+    expect(text).not.toContain('sourceAvailable');
+    expect(text).not.toContain('sourceLanguage');
+    expect(text).toContain('Provenance:');
+  });
+
+  test('shouldPrintSourceAvailableFalseWhenDecompiled', () => {
+    const text = formatClassSourceCompactText(successResult({ sourceAvailable: false }));
+    expect(text).toContain('sourceAvailable: false');
+  });
+
+  test('shouldPrintSourceLanguageWhenNotJava', () => {
+    const text = formatClassSourceCompactText(successResult({ sourceLanguage: 'kotlin' }));
+    expect(text).toContain('sourceLanguage: kotlin');
+  });
 });

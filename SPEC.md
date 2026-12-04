@@ -861,6 +861,8 @@ The tool **never falls back to scanning the global cache** without a resolved tr
 
 Every response that returns source text (CLI `get` stdout, MCP `get_class_source`, and any library API that returns a source string) includes **`sourceAvailable`** and **`sourceLanguage`** (`java` | `kotlin` | `scala` | `groovy`):
 
+**Compact MCP text:** to save tokens, the compact text footer prints **`sourceAvailable: false`** only for decompiled output, and **`sourceLanguage`** only when it is not `java`. Absence means `true` / `java`. The JSON payload (`full: true`), CLI stderr line, and library results always carry both fields.
+
 - **`sourceAvailable: true`** — text came from **original source** (project sources, inter-project files, or a **sources JAR**). Javadoc, parameter names (as compiled), and generics match what the author shipped. **`sourceLanguage`** is the extension of the file that was read (`.java`, `.kt`, `.scala`, `.groovy`).
 - **`sourceAvailable: false`** — text came from **decompiled bytecode** (CFR). Structurally reliable, but Javadoc is absent, parameter names may be missing unless the dependency was built with `-parameters`, and complex generics can be approximated. **`sourceLanguage`** is **`java`**, because CFR prints Java.
 

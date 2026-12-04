@@ -22,8 +22,8 @@ export function formatClassSourceCompactText(result: Extract<ClassSourceLookupRe
     result.source +
     '\n---\n' +
     formatProvenanceLine(result.provenance) +
-    `\nsourceAvailable: ${result.sourceAvailable}` +
-    `\nsourceLanguage: ${result.sourceLanguage}` +
+    (result.sourceAvailable ? '' : '\nsourceAvailable: false') +
+    (result.sourceLanguage === 'java' ? '' : `\nsourceLanguage: ${result.sourceLanguage}`) +
     excerpt +
     trunc
   );

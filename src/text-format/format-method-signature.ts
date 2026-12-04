@@ -6,7 +6,7 @@ import { compactJavadoc } from './truncate.js';
 
 export function formatMethodSignatureText(result: Extract<GetMethodSignatureResult, { ok: true }>): string {
   const lines: string[] = [
-    `Method ${result.methodName} on ${result.className} — ${result.overloads.length} overload(s); sourceAvailable=${result.sourceAvailable}`,
+    `Method ${result.methodName} on ${result.className} — ${result.overloads.length} overload(s)${result.sourceAvailable ? '' : '; sourceAvailable=false'}`,
     '',
   ];
   if (!result.methodFound) {
