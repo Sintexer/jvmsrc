@@ -116,3 +116,34 @@ test('shouldSummarizeScanInOneSentenceWhenClassIsNotFound', () => {
   expect(msg).not.toContain('resolution.modules[]');
   expect(msg).toContain('resolve_dependencies');
 });
+
+test('shouldKeepClassNotFoundMessageShortWhenFqnAndModulePathGiven', () => {
+  const msg = buildClassNotFoundMessage({
+    className: 'com.example.Foo',
+    searchedArtifactCount: 7,
+    includeTest: true,
+    modulePath: ':app',
+  });
+  expect(msg).toContain('Not a transient failure');
+  expect(msg).not.toContain('JARs, module outputs');
+  expect(msg.length).toBeLessThan(350);
+});
+
+test('shouldOmitModulePathHintWhenModulePathWasGiven', () => {
+  const msg = buildClassNotFoundMessage({ className: 'com.example.Foo', searchedArtifactCount: 1, modulePath: ':app' });
+  expect(msg).not.toContain('pass modulePath');
+});
+
+test('shouldNotRepeatSearchSemanticsInSearchClassesEmptyMessage', () => {
+  const msg = buildSearchClassesEmptyMessage({ query: 'MissingType' });
+  expect(msg).not.toContain('case-insensitive');
+  expect(msg).not.toContain('Declared method/field');
+  expect(msg).toContain('resolve_dependencies');
+});
+
+test('shouldOmitQuerySucceededLineWhenQueryRanFine', () => {
+  const out = appendGuidanceFooter('body', { message: 'm', errorCategory: null, found: false, querySucceeded: true });
+  expect(out).not.toContain('querySucceeded');
+  const failed = appendGuidanceFooter('body', { message: 'm', errorCategory: null, found: false, querySucceeded: false });
+  expect(failed).toContain('querySucceeded: false');
+});

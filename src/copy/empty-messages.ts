@@ -43,16 +43,15 @@ export function buildClassNotFoundMessage(ctx: ClassNotFoundContext): string {
       ? ` while looking up method ${JSON.stringify(ctx.methodName)}`
       : '';
   const parts = [
-    `No ${JSON.stringify(ctx.className)}${methodBit} in ${ctx.searchedArtifactCount} classpath entries${scope}: ` +
-      `JARs, module outputs, ${ctx.includeTest ? 'main and test' : 'main'} source roots. Not a transient failure.`,
+    `No ${JSON.stringify(ctx.className)}${methodBit} in ${ctx.searchedArtifactCount} classpath entries${scope}. Not a transient failure.`,
   ];
   if (looksLikeSimpleName(ctx.className)) {
     parts.push(
-      `You passed a simple name without a package. Call search_classes(query: ${JSON.stringify(`*${ctx.className}*`)}) to resolve the FQN, then retry with the full className.`,
+      `Simple name given: call search_classes(query: ${JSON.stringify(`*${ctx.className}*`)}) to get the FQN, then retry.`,
     );
   } else {
     parts.push(
-      'Confirm the fully-qualified className, that the dependency is declared in the build, and that modulePath matches the owning module (module names: resolve_dependencies).',
+      'Check the FQN, the dependency declaration and modulePath (resolve_dependencies lists modules).',
     );
   }
   if (ctx.suggestions !== undefined && ctx.suggestions.length > 0) {
@@ -67,23 +66,23 @@ export function buildClassNotFoundMessage(ctx: ClassNotFoundContext): string {
         ? ` (and ${ctx.suggestedModulePaths.length - SUGGESTED_MODULE_PATH_CAP} more)`
         : '';
     parts.push(
-      `modulePath was omitted on a multimodule project; the lookup used the default/root scope and did not find this type. ` +
-        `Retry with modulePath set to the submodule that depends on this library (often a leaf app/algorithm module), e.g. ${listed.map((m) => JSON.stringify(m)).join(', ')}${more}.`,
+      `modulePath was omitted on a multimodule build (root scope used). ` +
+        `Retry with the submodule that depends on this library, e.g. ${listed.map((m) => JSON.stringify(m)).join(', ')}${more}.`,
     );
   } else if (!ctx.modulePath) {
-    parts.push('In multimodule builds, pass modulePath (e.g. ":app") to scope the classpath.');
+    parts.push('In multimodule builds, pass modulePath (e.g. ":app").');
   }
   if (!looksLikeSimpleName(ctx.className)) {
     parts.push(
-      "The class may belong to the project's own sources (not yet compiled) rather than a dependency; jvmsrc only reads dependency JARs and module source roots.",
+      "May be the project's own uncompiled source (not searched).",
     );
   }
   if (!ctx.includeTest && looksLikeTestType(ctx.className)) {
-    parts.push('This looks like a test type — retry with includeTest: true to use testCompileClasspath and src/test/java.');
+    parts.push('This looks like a test type: retry with includeTest: true.');
   } else if (!ctx.includeTest) {
-    parts.push('For test-only types, retry with includeTest: true.');
+    parts.push('For test-only types use includeTest: true.');
   }
-  parts.push('After dependency changes, use forceRefresh: true once, then retry.');
+  parts.push('After dependency changes use forceRefresh: true once.');
   return parts.join(' ');
 }
 
@@ -118,11 +117,7 @@ export function buildSearchClassesEmptyMessage(ctx: GuidedQueryContext & { query
   const scope = formatClasspathScope(ctx);
   const hasGlob = ctx.query.includes('*') || ctx.query.includes('?');
   const multiWord = !hasGlob && /\s/.test(ctx.query.trim());
-  const globHint = hasGlob ? ' Glob ' : multiWord ? ' Multi-token (AND) ' : ' Substring ';
-  const parts = [
-    `No classes matched ${JSON.stringify(ctx.query)}${scope}.${globHint}search is case-insensitive on FQN and simple name (glob applies to names only). ` +
-      'Declared method/field names are searchable only when the class-search index could enrich from sources.',
-  ];
+  const parts = [`No classes matched ${JSON.stringify(ctx.query)}${scope}.`];
   if (ctx.modulePath !== undefined && ctx.modulePath.trim().length > 0 && !/^(\*|all)$/i.test(ctx.modulePath.trim())) {
     // The most common cause of a miss in a multi-module build: the class lives in another module.
     parts.push(
@@ -144,8 +139,7 @@ export function buildSearchClassesEmptyMessage(ctx: GuidedQueryContext & { query
     );
   } else {
     parts.push(
-      'Broaden the query (e.g. *Repository), set includeTest: true for test sources, or run resolve_dependencies(forceRefresh: true) if the index may be stale. ' +
-        'Pick a hit className from search results before calling get_class_source or get_class_structure.',
+      'Broaden the query (e.g. *Repository), set includeTest: true for test sources, or run resolve_dependencies(forceRefresh: true) if the index may be stale.',
     );
   }
   return parts.join(' ');

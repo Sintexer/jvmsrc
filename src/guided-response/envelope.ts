@@ -50,8 +50,8 @@ export function appendGuidanceFooter(text: string, fields: GuidedEnvelopeFields 
   if (fields.found !== undefined) {
     lines.push(`found: ${fields.found}`);
   }
-  if (fields.querySucceeded !== undefined) {
-    lines.push(`querySucceeded: ${fields.querySucceeded}`);
+  if (fields.querySucceeded === false) {
+    lines.push('querySucceeded: false');
   }
   if (fields.errorCategory !== null && fields.errorCategory !== undefined) {
     lines.push(`errorCategory: ${fields.errorCategory}`);

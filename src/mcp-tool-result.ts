@@ -831,9 +831,9 @@ function mcpNotFoundResult(
   query: ClassSourceQueryContext & { methodName?: string },
 ): CallToolResult {
   const detail = toolResponseDetail(query.full);
-  const scope = formatClasspathScope(query);
   const env = classNotFoundEnvelope(error, query);
-  const text = `No class found for ${JSON.stringify(error.className)} after scanning ${error.searchedArtifactCount} artifact(s)${scope}.`;
+  // Scope and entry count are in the guidance message; do not repeat them in the headline.
+  const text = `No class found for ${JSON.stringify(error.className)}.`;
   if (detail === 'compact') {
     return returnCompactGuided(text, env);
   }
