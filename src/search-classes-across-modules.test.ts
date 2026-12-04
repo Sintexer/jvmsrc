@@ -90,7 +90,7 @@ describe('search without modulePath on a multi-module build', () => {
     expect(r.hits.map((h) => [h.className, h.modules])).toEqual([['org.x.OnlyWorker', [':worker']]]);
   });
 
-  test('reports every searched module and names them in the text header', () => {
+  test('reports every searched module but keeps the text header free of the module list', () => {
     const r = run('nothing-matches-this');
     expect(r.searchedModules).toEqual([':app', ':worker']);
     expect(r.hits).toHaveLength(0);
@@ -99,9 +99,8 @@ describe('search without modulePath on a multi-module build', () => {
       totalMatches: 0,
       hits: [],
       limit: 50,
-      searchedModules: r.searchedModules,
     });
-    expect(text).toContain('across all modules (:app, :worker)');
+    expect(text).toBe('search_classes: 0 match(es) for "nothing-matches-this"\n');
   });
 
   test('the same artifact in several modules is one hit listing all modules', () => {
