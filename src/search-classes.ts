@@ -19,10 +19,17 @@ function emptyQueryError(): ClassSourceError {
 
 /** Identity of "this class from this artifact"; modules that resolve the same artifact share it. */
 function artifactKey(e: ClassSearchIndexEntry): string {
+  if (e.origin === 'interproject') {
+    // Owner module indexes its own sources as group "project"; dependents see them with real coordinates.
+    return [e.className, 'interproject', e.interprojectModuleName ?? ''].join('\0');
+  }
   return [e.className, e.group, e.name, e.version ?? '', e.jarPath ?? '', e.interprojectModuleName ?? ''].join('\0');
 }
 
 function hitArtifactKey(h: ClassSearchHit): string {
+  if (h.origin === 'interproject') {
+    return [h.className, 'interproject', h.interprojectModuleName ?? ''].join('\0');
+  }
   return [
     h.className,
     h.coordinates.group,

@@ -121,6 +121,76 @@ describe('search without modulePath on a multi-module build', () => {
   });
 });
 
+describe('interproject classes seen from the owning module and from its dependents', () => {
+  test('shouldReturnOneHitWhenSameInterprojectClassIsIndexedFromOwnerAndDependent', () => {
+    const coreDir = path.join(dir, 'core');
+    fs.mkdirSync(path.join(coreDir, 'src/main/java/org/x'), { recursive: true });
+    fs.writeFileSync(path.join(coreDir, 'src/main/java/org/x/CoreLib.java'), 'package org.x;\npublic class CoreLib {}\n');
+    const interOutput: ResolutionOutput = {
+      ...output,
+      modules: [
+        { name: ':core', path: coreDir, configurations: [{ name: 'compileClasspath', scope: 'compile', artifacts: [] }] },
+        {
+          name: ':web',
+          path: path.join(dir, 'web'),
+          configurations: [
+            {
+              name: 'compileClasspath',
+              scope: 'compile',
+              artifacts: [
+                {
+                  group: 'org.x',
+                  name: 'core',
+                  version: '1.0',
+                  type: 'project',
+                  jarPath: null,
+                  sourcesJarPath: null,
+                  origin: 'interproject',
+                  direct: true,
+                  interproject: { moduleName: ':core', modulePath: coreDir },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const r = searchClassesAcrossModules({ projectRoot: dir, query: 'CoreLib' }, interOutput, [':core', ':web'], 'CoreLib', 50);
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.hits).toHaveLength(1);
+    expect(r.hits[0]!.modules).toEqual([':core', ':web']);
+  });
+});
+
+describe('module suffix in text output', () => {
+  test('shouldOmitModuleSuffixWhenEverysearchedModuleProvidesTheClass', () => {
+    const r = searchClassesAcrossModules({ projectRoot: dir, query: 'Shared' }, output, [':app', ':worker'], 'Shared', 50);
+    if (!r.ok) throw new Error(r.error.message);
+    const text = formatSearchClassesText({
+      query: 'Shared',
+      totalMatches: r.totalMatches,
+      hits: r.hits,
+      limit: 50,
+      searchedModules: r.searchedModules,
+    });
+    expect(text.endsWith('org.x.Shared  shared')).toBe(true);
+    expect(text).not.toContain('[');
+  });
+
+  test('shouldKeepModuleSuffixWhenOnlySomeSearchedModulesProvideTheClass', () => {
+    const r = searchClassesAcrossModules({ projectRoot: dir, query: 'OnlyWorker' }, output, [':app', ':worker'], 'OnlyWorker', 50);
+    if (!r.ok) throw new Error(r.error.message);
+    const text = formatSearchClassesText({
+      query: 'OnlyWorker',
+      totalMatches: r.totalMatches,
+      hits: r.hits,
+      limit: 50,
+      searchedModules: r.searchedModules,
+    });
+    expect(text).toContain('[:worker]');
+  });
+});
+
 describe('search_in_artifact without modulePath', () => {
   test('differing versions across modules surface as ARTIFACT_AMBIGUOUS, not a module error', async () => {
     const { searchInArtifactFromOutput } = await import('./search-in-artifact.js');

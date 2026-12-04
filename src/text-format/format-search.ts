@@ -38,6 +38,8 @@ export function formatSearchClassesText(args: {
   hits: ClassSearchHit[];
   limit: number;
   include?: ClassSearchIncludeSection[];
+  /** Modules searched without modulePath; a hit provided by all of them needs no module suffix. */
+  searchedModules?: string[];
 }): string {
   const lines: string[] = [
     `search_classes: ${args.totalMatches} match(es) for ${JSON.stringify(args.query)}`,
@@ -50,7 +52,9 @@ export function formatSearchClassesText(args: {
   }
   for (const h of args.hits) {
     const version = (fqnCounts.get(h.className) ?? 0) > 1 && h.coordinates.version ? `:${h.coordinates.version}` : '';
-    const modules = h.modules !== undefined && h.modules.length > 0 ? `  [${h.modules.join(', ')}]` : '';
+    const everywhere =
+      args.searchedModules !== undefined && h.modules !== undefined && h.modules.length >= args.searchedModules.length;
+    const modules = h.modules !== undefined && h.modules.length > 0 && !everywhere ? `  [${h.modules.join(', ')}]` : '';
     const suffix = formatHitSuffix(h, args.include);
     lines.push(`${h.className}  ${deriveLibName(h)}${version}${modules}${suffix}`);
   }
