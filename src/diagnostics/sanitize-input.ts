@@ -33,6 +33,7 @@ const ALLOWED_INPUT_KEYS = new Set([
   'configuration',
   'includeTest',
   'forceRefresh',
+  'wholeFile',
   'operation',
   'scope',
   'full',

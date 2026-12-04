@@ -24,6 +24,14 @@ export type CallLogRecord = {
   errorCategory: string | null;
   code: string | null;
   textChars: number;
+  /** Size of the JSON payload when the result carries one (full mode); 0 for compact text. */
+  structuredChars: number;
+  /** False for a not-found / empty result; null for errors. */
+  found: boolean | null;
+  /** `get_class_source` returned a method outline instead of the body. */
+  outlineOnly: boolean;
+  /** Source body was cut to the output cap. */
+  truncated: boolean;
 };
 
 let nextSeq = 0;
@@ -32,25 +40,46 @@ function str(v: unknown): string | null {
   return typeof v === 'string' ? v : null;
 }
 
-export function summarizeToolResult(result: CallToolResult | undefined): {
-  isError: boolean;
-  errorCategory: string | null;
-  code: string | null;
-  textChars: number;
-} {
+type ToolResultSummary = Pick<
+  CallLogRecord,
+  'isError' | 'errorCategory' | 'code' | 'textChars' | 'structuredChars' | 'found' | 'outlineOnly' | 'truncated'
+>;
+
+export function summarizeToolResult(result: CallToolResult | undefined): ToolResultSummary {
   if (!result) {
-    return { isError: true, errorCategory: null, code: 'THROWN', textChars: 0 };
+    return {
+      isError: true,
+      errorCategory: null,
+      code: 'THROWN',
+      textChars: 0,
+      structuredChars: 0,
+      found: null,
+      outlineOnly: false,
+      truncated: false,
+    };
   }
   const structured = (result.structuredContent ?? {}) as Record<string, unknown>;
-  const textChars = (result.content ?? []).reduce(
-    (n, c) => n + (c.type === 'text' ? c.text.length : 0),
-    0,
-  );
+  const text = (result.content ?? []).map((c) => (c.type === 'text' ? c.text : '')).join('\n');
+  const textChars = (result.content ?? []).reduce((n, c) => n + (c.type === 'text' ? c.text.length : 0), 0);
+  const isError = Boolean(result.isError);
+  // Compact results have no JSON payload: read the same facts from their text markers.
+  const found = isError
+    ? null
+    : typeof structured.found === 'boolean'
+      ? structured.found
+      : !/^found: false$/m.test(text);
   return {
-    isError: Boolean(result.isError),
+    isError,
     errorCategory: str((result as Record<string, unknown>).errorCategory) ?? str(structured.errorCategory),
     code: str(structured.code),
     textChars,
+    structuredChars: result.structuredContent === undefined ? 0 : JSON.stringify(result.structuredContent).length,
+    found,
+    outlineOnly: structured.outlineOnly === true || text.includes('// jvmsrc outline of '),
+    truncated:
+      structured.outputTruncated === true ||
+      text.includes('(source truncated from ') ||
+      text.includes('jvmsrc: output truncated'),
   };
 }
 
