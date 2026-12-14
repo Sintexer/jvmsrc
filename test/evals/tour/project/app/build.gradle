@@ -18,6 +18,7 @@ dependencies {
     implementation 'acme:flags:3.1.0'
     implementation 'acme:ratelimit:0.9.4'
     implementation 'acme:tax:1.0.0'
+    implementation 'acme:audit:2.0.0'
     implementation 'com.github.f4b6a3:uuid-creator:6.0.0'
     implementation 'org.jctools:jctools-core:4.0.5'
     implementation name: 'acme-pricing'

@@ -183,15 +183,20 @@ function withTurnCost(rows: Row[]): Row[] {
   return rows.map((r, i) => ({ ...r, costUsd: per[i]! }));
 }
 
-/** Re-scores saved transcripts (no model calls); mutation data is not stored, so it reads as unknown/empty. */
+/** Re-scores saved transcripts (no model calls). Mutation data is not in transcripts, so it is carried over from the existing summary.json. */
 function rescore(): Row[] {
   const rows: Row[] = [];
+  const summaryFile = path.join(outDir, 'summary.json');
+  const previous = new Map<string, string[]>();
+  if (existsSync(summaryFile)) {
+    for (const r of (JSON.parse(readFileSync(summaryFile, 'utf8')).rows ?? []) as Row[]) previous.set(`${r.arm}|${r.rep}|${r.id}`, r.mutated ?? []);
+  }
   for (const arm of arms) {
     for (let rep = 1; existsSync(path.join(outDir, `${arm}-${rep}`)); rep++) {
       const session: Row[] = [];
       for (const q of questions) {
         const file = path.join(outDir, `${arm}-${rep}`, `${q.id}.jsonl`);
-        if (existsSync(file)) session.push(rowOf(arm, rep, q, parseTurn(readFileSync(file, 'utf8').split('\n')), []));
+        if (existsSync(file)) session.push(rowOf(arm, rep, q, parseTurn(readFileSync(file, 'utf8').split('\n')), previous.get(`${arm}|${rep}|${q.id}`) ?? []));
       }
       rows.push(...withTurnCost(session));
     }

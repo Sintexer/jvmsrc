@@ -1,6 +1,6 @@
 # Tour demo
 
-One long Claude Code session answers 11 dependency questions in a row. It compares three arms on the same project.
+One long Claude Code session answers 14 dependency questions in a row. It compares three arms on the same project.
 It measures cost, speed, correctness and safety over a whole session, not routing of one prompt (see [../README.md](../README.md) for that).
 
 ```bash
@@ -37,6 +37,7 @@ Each question is a trap that has a checkable answer:
 | `conflict` | declared `acme:ledger:1.0.0`, but `acme:reports` needs `2.0.0`, so Gradle selects `2.0.0`. Both versions are on disk. |
 | `nosources` | `acme:geo` (and the flatDir `acme-pricing`) have no sources jar: only decompiling answers |
 | `recent` / `obscure` | behavior is in code, not in any documentation |
+| `module-drift` | the same library (`acme:audit`) is 1.0.0 in `:domain` and 2.0.0 in `:app`; both versions are on disk, one module has a method the other lacks |
 | `interproject` | the source is in a sibling module, not a jar |
 | `bump-before` / `bump-after` | the runner edits `build.gradle` between the two questions (`acme:tax` 1.0.0 → 1.1.0) |
 

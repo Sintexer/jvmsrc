@@ -67,7 +67,7 @@ export function buildRepo(): void {
 
 /** Builds the repo when missing. */
 export function ensureRepo(): void {
-  if (!existsSync(path.join(repoDir, 'acme', 'reports', '1.2.0', 'reports-1.2.0.jar'))) buildRepo();
+  if (!existsSync(path.join(repoDir, 'acme', 'audit', '2.0.0', 'audit-2.0.0.jar'))) buildRepo();
 }
 
 /**
@@ -79,6 +79,8 @@ export function prepareProject(dest: string): void {
   cpSync(path.join(here, 'project'), dest, { recursive: true });
   const repoCopy = path.join(path.dirname(dest), 'repo');
   cpSync(repoDir, repoCopy, { recursive: true });
-  const file = path.join(dest, 'app/build.gradle');
-  writeFileSync(file, readFileSync(file, 'utf8').replaceAll('@TOUR_REPO@', repoCopy));
+  for (const module of ['app', 'domain']) {
+    const file = path.join(dest, module, 'build.gradle');
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll('@TOUR_REPO@', repoCopy));
+  }
 }

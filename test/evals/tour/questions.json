@@ -109,5 +109,32 @@
       "forRegion",
       "0\\.25"
     ]
+  },
+  {
+    "id": "t12",
+    "kind": "module-drift",
+    "prompt": "In module :domain, what is the value of acme.audit.AuditLog.RETENTION_DAYS, and which acme-audit version does :domain resolve?",
+    "expect": [
+      "\\b30\\b",
+      "1\\.0\\.0"
+    ]
+  },
+  {
+    "id": "t13",
+    "kind": "module-drift",
+    "prompt": "Can code in :domain call acme.audit.AuditLog.redact(String)? And in :app?",
+    "expect": [
+      "(domain)[\\s\\S]{0,120}(no|not|cannot|can.t|won.t|doesn.t|does not|unavailable)",
+      "(app)[\\s\\S]{0,120}(yes|can|callable|available|exists|adds|compiles)"
+    ]
+  },
+  {
+    "id": "t14",
+    "kind": "module-drift",
+    "prompt": "In :app, what does acme.audit.AuditLog.RETENTION_DAYS equal, and which acme-audit version does :app use?",
+    "expect": [
+      "\\b90\\b",
+      "2\\.0\\.0"
+    ]
   }
 ]
