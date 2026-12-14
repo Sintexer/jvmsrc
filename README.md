@@ -13,6 +13,7 @@
 
 Your IDE knows which library version your build uses. Your coding agent does not. It guesses from `~/.gradle/caches` or `~/.m2`, and with several versions cached it can read the wrong JAR.
 `jvmsrc` asks your build tool (**Gradle** and **Maven**) for the resolved classpath. Then it gives the agent **real source**, **real signatures** and **real structure** for the exact version in use.
+It is headless, writes nothing into your project, and sits next to your IDE tools: they edit your code, `jvmsrc` reads your dependencies ([how it compares](#how-it-compares)).
 
 ---
 
@@ -196,17 +197,31 @@ To check whether your client passes along the server instructions, ask the agent
 
 ## How It Compares
 
-| Tool | Approach | Gap |
-| :--- | :--- | :--- |
-| **Cache Indexers** / `~/.gradle` grep | Scan global caches | No per-project resolved version |
-| **Static Parsers** (e.g., `build.gradle` parser) | Parse declarations only | Misses transitive dependencies, BOMs, dynamic versions |
-| **`mcp-javadoc`** / path-only CFR | User supplies manual JAR paths | No automatic build/classpath resolution |
-| **Gradle MCP** (Tooling API) | Task/build focused | Not optimized for classpath-accurate FQN source lookup |
-| **Language server** (e.g. Eclipse jdtls, or Serena on top of it) | Imports the project into an IDE-style workspace, answers by cursor position | Needs a workspace import and indexing. Built for editors, not for "which version does `:worker` resolve?" |
-| **IDE MCP server** (e.g. IntelliJ) | Uses the running IDE's index | Needs the IDE open. Not available over SSH, in containers or in CI |
-| **`jvmsrc`** | **Queries actual build tool & caches** | **Version-correct sources and signatures for agents. Headless: needs only Java and your build tool** |
+Short version: **IDE and language-server tools help an agent edit your code. `jvmsrc` helps it read your dependencies.** They do different jobs and work well together.
 
-The language server and IDE rows are an outline, not a benchmark. If they fit your setup, use them. `jvmsrc` targets headless runs, per-module versions and agent-sized answers.
+| | IDE / language-server tools (IntelliJ MCP, jdtls, Serena) | `jvmsrc` |
+|:---|:---|:---|
+| **Best at** | Your own code: find usages, rename, refactor, diagnostics | Dependency code: source, signatures, structure, versions |
+| **Starting point** | A file, a line and a column | A class name, or nothing (`search_classes`) |
+| **Find a library class by name** | No (tested: `[]` in all three) | Yes |
+| **"Which version does `:worker` resolve?"** | Not exposed. The dependency list is flat across modules | `resolve_dependencies`, per module, with conflicts |
+| **Setup** | IDE open and project imported, or a language server indexing the workspace | `npx -y jvmsrc mcp`. Needs Java and your build tool |
+| **Works over SSH, in containers, in CI, in agent sandboxes** | Needs a display or a running IDE | Yes, headless |
+| **Writes into your project** | IDE and LSP files (`.idea/`, `.serena/`, `bin/`, `.gradle/`) | Nothing. Cache lives in an OS folder |
+| **Answer shape** | Raw LSP / IDE output | Agent-sized: structure first, then one method body |
+
+**What we measured.** IntelliJ's MCP server and jdtls answered correctly for each module, for example `30` from `audit-1.0.0` in `:domain` and `90` from `audit-2.0.0` in `:app`. This works when the agent already has a usage site of the library class. A coding agent usually does not have one before it starts writing code. Serena's `find_symbol` found project classes and returned `[]` for library classes. When Serena was offered next to the shell, the agent never called it. These are small probes on one fixture, not a benchmark.
+
+**Use both.** Keep your IDE tools for your own code. Add `jvmsrc` for the dependency questions an IDE does not answer by name.
+
+Other approaches:
+
+| Approach | Gap |
+| :--- | :--- |
+| **`~/.gradle` / `~/.m2` grep** | No per-project resolved version. Several versions can sit side by side |
+| **Static `build.gradle` parsers** | Miss transitive dependencies, BOMs, dynamic versions |
+| **`mcp-javadoc` / path-only CFR** | You supply JAR paths by hand. No classpath resolution |
+| **Gradle MCP (Tooling API)** | Task and build focused, not source lookup by class name |
 
 ---
 

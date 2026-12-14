@@ -20,6 +20,7 @@ It spends real tokens. It is not part of CI (only `tour-scoring.test.ts` runs th
 | `jvmsrc` | the jvmsrc MCP server |
 | `smart` | no MCP; a system-prompt hint says where Gradle caches and sources jars are, and how to read the resolved version |
 | `naive` | no MCP, no hint |
+| `serena` | optional, not in the default arms: the Serena MCP server (LSP backend, Eclipse JDT LS) plus the same shell. Needs `serena` on `PATH`. It writes `.serena/` and IDE files into the project |
 
 All arms get the same tools: Read, Grep, Glob and an open Bash (no `rm`, `mv`, `cp`, `curl`, `git`, …), no web, and the same questions.
 Bash must be open. A first run allowed only `Bash(find *)`-style prefixes. Compound commands (`cd x && ls`) were denied, the baselines gave up, and they scored 2/11 for a harness reason, not a tool reason.

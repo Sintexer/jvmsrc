@@ -46,7 +46,7 @@ const steps = allSteps.filter((s) => !('prompt' in s) || !args.limit || askedSoF
 const questions = steps.filter((s): s is Extract<Step, { prompt: string }> => 'prompt' in s);
 const arms = args.arms!.split(',').map((a) => a.trim());
 for (const a of arms) {
-  if (!['jvmsrc', 'smart', 'naive'].includes(a)) throw new Error(`unknown arm ${a}`);
+  if (!['jvmsrc', 'smart', 'naive', 'serena'].includes(a)) throw new Error(`unknown arm ${a}`);
 }
 
 const outDir = path.resolve(args.rescore ?? args.out ?? path.join(repoRoot, 'test/evals/results', `tour-${new Date().toISOString().replace(/[:.]/g, '-')}`));
@@ -55,7 +55,7 @@ const outDir = path.resolve(args.rescore ?? args.out ?? path.join(repoRoot, 'tes
 // commands like `cd x && ls` must work, or the baselines are crippled; an early run lost that way), minus
 // destructive and network commands. Runs happen in a temp copy of the project; the agent only reads.
 const DENIED_SHELL = ['rm', 'mv', 'cp', 'curl', 'wget', 'sudo', 'chmod', 'git', 'ssh', 'scp'].map((c) => `Bash(${c} *)`);
-const allowedTools = (arm: string) => [...(arm === 'jvmsrc' ? ['mcp__jvmsrc__*'] : []), 'Read', 'Grep', 'Glob', 'Bash'].join(',');
+const allowedTools = (arm: string) => [...(arm === 'jvmsrc' ? ['mcp__jvmsrc__*'] : []), ...(arm === 'serena' ? ['mcp__serena__*'] : []), 'Read', 'Grep', 'Glob', 'Bash'].join(',');
 
 const SMART_HINT =
   'Dependency jars are in ~/.gradle/caches/modules-2/files-2.1/<group>/<artifact>/<version>/<hash>/ and sources jars sit next to them. ' +
@@ -99,7 +99,7 @@ function claudeArgs(arm: string, prompt: string, session: { id: string; first: b
     '--permission-mode', 'dontAsk', '--allowedTools', allowedTools(arm), '--disallowedTools', DENIED_SHELL.join(','),
     '--max-budget-usd', args.budget!,
   ];
-  if (arm === 'jvmsrc') {
+  if (arm === 'jvmsrc' || arm === 'serena') {
     a.push('--mcp-config', path.join(runDir, 'mcp-config.json'));
   }
   if (arm === 'smart') {
@@ -107,6 +107,19 @@ function claudeArgs(arm: string, prompt: string, session: { id: string; first: b
   }
   if (args.model) a.push('--model', args.model);
   return a;
+}
+
+/** Serena (LSP backend, Eclipse JDT language server): an IDE-style alternative to compare against. Not part of the default arms. */
+function writeSerenaConfig(runDir: string, project: string): void {
+  const config = {
+    mcpServers: {
+      serena: {
+        command: 'serena',
+        args: ['start-mcp-server', '--project', project, '--context', 'claude-code', '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false'],
+      },
+    },
+  };
+  writeFileSync(path.join(runDir, 'mcp-config.json'), JSON.stringify(config, null, 2));
 }
 
 function writeMcpConfig(runDir: string): void {
@@ -150,6 +163,7 @@ async function runSession(arm: string, rep: number): Promise<Row[]> {
   const project = path.join(work, 'project');
   prepareProject(project);
   if (arm === 'jvmsrc') writeMcpConfig(runDir);
+  if (arm === 'serena') writeSerenaConfig(runDir, project);
   const session = { id: crypto.randomUUID(), first: true };
   const baseline = snapshot(project);
   const rows: Row[] = [];
