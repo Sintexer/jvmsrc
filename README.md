@@ -81,24 +81,27 @@ Details, and an optional Claude Code hook that blocks the shell fallbacks: [Make
 
 ## Why jvmsrc
 
-### Measured: one session, 11 dependency questions
+### Measured: one session, 14 dependency questions
 
-One Claude Code session answers 11 questions about libraries in a real Gradle project. The libraries are invented, so the model cannot answer from memory. Traps: version conflicts, no sources JAR, a sibling module, a `build.gradle` edit between questions. Three arms use the same tools. `smart` gets a hint where the Gradle caches are. `naive` gets no hint. Setup, questions and scoring: [test/evals/tour](test/evals/tour/README.md).
+One Claude Code session answers 14 questions about libraries in a real Gradle project. The libraries are invented, so the model cannot answer from memory. Traps: version conflicts, no sources JAR, a sibling module, the same library in two versions in two modules, a `build.gradle` edit between questions. Three arms use the same tools. `smart` gets a hint where the Gradle caches are. `naive` gets no hint. Setup, questions and scoring: [test/evals/tour](test/evals/tour/README.md).
 
-Haiku 5.5, 3 repetitions, per session:
+3 repetitions, per session:
 
 | | `jvmsrc` | `smart` (hint, shell) | `naive` (shell) |
 |:---|---:|---:|---:|
-| **Correct answers** | 33/33 | 33/33 | 22/22 ¹ |
-| **Time** | **73 s** | 133 s | 119 s |
-| **Tokens (incl. cache reads)** | **1.18 M** | 1.78 M | 1.80 M |
-| **Cost** | **$0.024** | $0.036 | $0.040 |
-| **Files written into your project** | **0** | 363 ² | 121 ² |
+| **Haiku 5.5: correct answers** | 42/42 | 42/42 | 41/42 ¹ |
+| **Haiku 5.5: time** | **81 s** | 107 s | 114 s |
+| **Haiku 5.5: tokens (incl. cache reads)** | **1.50 M** | 1.75 M | 2.18 M |
+| **Haiku 5.5: cost** | **$0.028** | $0.036 | $0.046 |
+| **Sonnet 5.5: correct answers** | 42/42 | 42/42 | 42/42 |
+| **Sonnet 5.5: time** | **119 s** | 142 s | 175 s |
+| **Sonnet 5.5: tokens / cost** | 1.29 M / $0.36 | 1.33 M / $0.36 | 1.29 M / $0.37 |
+| **Files written into your project** ² | **0** | 363 | 121 |
 
-¹ One of 3 `naive` repetitions died on an API error after question 1. It is excluded, not counted as wrong.
-² Gradle's own `.gradle/` and `build/` files, created when the agent runs `./gradlew` inside your project. `jvmsrc` runs Gradle with an external init script and writes only to its cache folder.
+¹ The scorer marked one answer wrong. On reading, it looks correct (the final message was a note about a background task), so treat it as a scoring artifact.
+² Haiku run, 11-question version of the set. Gradle's own `.gradle/` and `build/` files, created when the agent runs `./gradlew` inside your project. `jvmsrc` runs Gradle with an external init script and writes only to its cache folder.
 
-**Honest reading:** with an open shell, all arms answer correctly on this set. `jvmsrc` is faster, cheaper, and it does not touch your project tree. It is not more accurate here. Results hold for this model and these questions only. A Sonnet 5.5 run shows the same speed and cost pattern (80 s vs 107 s vs 168 s per session). It ran before one fixture fix, so treat it as indicative.
+**Honest reading:** with an open shell, all arms answer correctly on this set, even when one library is in two versions in two modules. `jvmsrc` is not more accurate here. It is faster (about 25% on Haiku, 20-30% on Sonnet), it uses fewer tokens and costs less on Haiku, and it does not touch your project tree. On Sonnet, tokens and cost are equal. Results hold for these two models and these questions only.
 
 One example where guessing a JAR goes wrong: asked whether `AbstractTradingService` has a reusable helper (private library, no Javadoc), an agent without `jvmsrc` opened version `2.4.1` from the cache, but the project resolves `3.0.0-SNAPSHOT`. It answered "no helper exists". With `jvmsrc` it found `maskSensitiveFields()` in 3 calls. This is one case from the author's own use, not a benchmark.
 
