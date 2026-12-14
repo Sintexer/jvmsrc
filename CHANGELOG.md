@@ -14,6 +14,25 @@ This file is updated by **[Release Please](https://github.com/googleapis/release
 * Add the MCP tool `get_package_docs` for source-backed package descriptions and type summaries. It reports `DOCS_NOT_FOUND` when no package owner is found and `DOCS_RESOLVE_FAILED` when documentation lookup fails.
 * Fill missing package descriptions and type summaries from Gradle or Maven Javadoc JARs. Text from a Javadoc JAR is labelled `docsSource: "javadoc-jar"`; original source text takes precedence.
 
+## [1.22.0](https://github.com/Sintexer/jvmsrc/compare/v1.21.0...v1.22.0) (2026-12-14)
+
+
+### Features
+
+* finalize the repo docs ([f8b6b2a](https://github.com/Sintexer/jvmsrc/commit/f8b6b2ac47e17f0440a7730ecee835f5dcc453ed))
+* fix dependencies ([04a5ec2](https://github.com/Sintexer/jvmsrc/commit/04a5ec29e74af5b548635df64ffb9cea34cbba3f))
+* log found, outline, truncation and payload size in the call log ([1eb75f0](https://github.com/Sintexer/jvmsrc/commit/1eb75f0c7674d39aba958c90bf6ac39a8271abc0))
+* return a method outline for large unscoped get_class_source, add wholeFile ([9fbf925](https://github.com/Sintexer/jvmsrc/commit/9fbf925414ffda5ac7ea3cbbe9c80057f140b046))
+* show method signatures in class overview for small classes ([8cf5e71](https://github.com/Sintexer/jvmsrc/commit/8cf5e71d1c10fa88ef8c2a5941c2209525488d73))
+
+
+### Performance
+
+* drop module list from search_classes header ([6677b0e](https://github.com/Sintexer/jvmsrc/commit/6677b0e00a9381bb4cdf11f25cf49f03cc9d1528))
+* merge duplicate search_classes hits and hide redundant module suffix ([e047926](https://github.com/Sintexer/jvmsrc/commit/e0479267f1017164009eb02e252c2fa2552516da))
+* print sourceAvailable and sourceLanguage in compact text only when non-default ([bcd397b](https://github.com/Sintexer/jvmsrc/commit/bcd397b2e3966fb6c123f7e0f7650ac351688fb2))
+* shorten not-found guidance and drop redundant footer fields ([566544d](https://github.com/Sintexer/jvmsrc/commit/566544db561ea21c32535449e29da4dd2c5c9cd3))
+
 ## [1.21.0](https://github.com/Sintexer/jvm-source-lens/compare/v1.20.0...v1.21.0) (2026-11-25)
 
 
