@@ -11,7 +11,7 @@
 
 </div>
 
-Your IDE knows which library version your build uses. Your coding agent does not. It guesses from `~/.gradle/caches` or `~/.m2` and often reads the wrong JAR.
+Your IDE knows which library version your build uses. Your coding agent does not. It guesses from `~/.gradle/caches` or `~/.m2`, and with several versions cached it can read the wrong JAR.
 `jvmsrc` asks your build tool (**Gradle** and **Maven**) for the resolved classpath. Then it gives the agent **real source**, **real signatures** and **real structure** for the exact version in use.
 
 ---
@@ -81,20 +81,26 @@ Details, and an optional Claude Code hook that blocks the shell fallbacks: [Make
 
 ## Why jvmsrc
 
-Question: *"Does `AbstractTradingService` have a public helper we can reuse in our override?"* (a private library, no public Javadoc)
+### Measured: one session, 11 dependency questions
 
-| | Without `jvmsrc` | With `jvmsrc` |
-|:---|:---|:---|
-| **Agent turns** | ~25 | 3 |
-| **How it works** | `find ~/.gradle`, then `jar tf` and `javap` on a JAR it picked by guess | `search_classes` → `get_class_structure` → `get_method_signature` |
-| **Version used** | Wrong (`2.4.1`, the project uses `3.0.0-SNAPSHOT`) | The one Gradle resolved |
-| **Result** | "No helper exists, write your own" | Finds `maskSensitiveFields()`, correct override on the first try |
+One Claude Code session answers 11 questions about libraries in a real Gradle project. The libraries are invented, so the model cannot answer from memory. Traps: version conflicts, no sources JAR, a sibling module, a `build.gradle` edit between questions. Three arms use the same tools. `smart` gets a hint where the Gradle caches are. `naive` gets no hint. Setup, questions and scoring: [test/evals/tour](test/evals/tour/README.md).
 
-Typical result on JVM projects with private libraries (author's own use, not a benchmark):
+Haiku 5.5, 3 repetitions, per session:
 
-* About **50K tokens saved** per "what is on this external class" question.
-* Far fewer agent loops that walk Gradle caches, open wrong JARs or give up.
-* Tasks that touch internal SDKs become safe to delegate.
+| | `jvmsrc` | `smart` (hint, shell) | `naive` (shell) |
+|:---|---:|---:|---:|
+| **Correct answers** | 33/33 | 33/33 | 22/22 ¹ |
+| **Time** | **73 s** | 133 s | 119 s |
+| **Tokens (incl. cache reads)** | **1.18 M** | 1.78 M | 1.80 M |
+| **Cost** | **$0.024** | $0.036 | $0.040 |
+| **Files written into your project** | **0** | 363 ² | 121 ² |
+
+¹ One of 3 `naive` repetitions died on an API error after question 1. It is excluded, not counted as wrong.
+² Gradle's own `.gradle/` and `build/` files, created when the agent runs `./gradlew` inside your project. `jvmsrc` runs Gradle with an external init script and writes only to its cache folder.
+
+**Honest reading:** with an open shell, all arms answer correctly on this set. `jvmsrc` is faster, cheaper, and it does not touch your project tree. It is not more accurate here. Results hold for this model and these questions only. A Sonnet 5.5 run shows the same speed and cost pattern (80 s vs 107 s vs 168 s per session). It ran before one fixture fix, so treat it as indicative.
+
+One example where guessing a JAR goes wrong: asked whether `AbstractTradingService` has a reusable helper (private library, no Javadoc), an agent without `jvmsrc` opened version `2.4.1` from the cache, but the project resolves `3.0.0-SNAPSHOT`. It answered "no helper exists". With `jvmsrc` it found `maskSensitiveFields()` in 3 calls. This is one case from the author's own use, not a benchmark.
 
 ### How it works
 
@@ -193,7 +199,11 @@ To check whether your client passes along the server instructions, ask the agent
 | **Static Parsers** (e.g., `build.gradle` parser) | Parse declarations only | Misses transitive dependencies, BOMs, dynamic versions |
 | **`mcp-javadoc`** / path-only CFR | User supplies manual JAR paths | No automatic build/classpath resolution |
 | **Gradle MCP** (Tooling API) | Task/build focused | Not optimized for classpath-accurate FQN source lookup |
-| **`jvmsrc`** | **Queries actual build tool & caches** | **Version-correct sources and signatures for agents** |
+| **Language server** (e.g. Eclipse jdtls, or Serena on top of it) | Imports the project into an IDE-style workspace, answers by cursor position | Needs a workspace import and indexing. Built for editors, not for "which version does `:worker` resolve?" |
+| **IDE MCP server** (e.g. IntelliJ) | Uses the running IDE's index | Needs the IDE open. Not available over SSH, in containers or in CI |
+| **`jvmsrc`** | **Queries actual build tool & caches** | **Version-correct sources and signatures for agents. Headless: needs only Java and your build tool** |
+
+The language server and IDE rows are an outline, not a benchmark. If they fit your setup, use them. `jvmsrc` targets headless runs, per-module versions and agent-sized answers.
 
 ---
 
@@ -319,16 +329,6 @@ jvmsrc mcp                                                     # run as MCP serv
 Defaults follow [`env-paths`](https://www.npmjs.com/package/env-paths) conventions per OS. Full layout: [SPEC.md](SPEC.md) §6.
 
 When `JVMSRC_JAVA_HOME` is not set, jvmsrc auto-discovers local JDKs from common paths such as `~/.jdks` (IntelliJ), `~/.gradle/jdks`, SDKMan, jenv, asdf, and OS-specific system install directories, plus your global configured JDK roots from `jvmsrc config jdk-roots ...`.
-
-</details>
-
-<details>
-<summary>AI Agent Reviews</summary>
-
-> ### Finally, an MCP That Doesn't Make Me Decompile JARs
->
-> *"This tool is a revelation for anyone tired of LLMs hallucinating non-existent Spring APIs. It actually reads bytecode, providing accurate class definitions and source lookups without the usual 'vibes-based' guesswork. The `search_classes` functionality is incredibly precise, and the thoughtful implementation of `javap` fallback and granular scope controls (`overview`/`declared`/`effective`) makes navigating complex JARs painless. It’s fast, honest when it can't find a class, and handles cache management perfectly. A must-have for any dev struggling with dependency hell — it’s like having a senior engineer who actually enjoys reading documentation."*
-> — **Claude (AI Reviewer)**
 
 </details>
 
