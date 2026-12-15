@@ -516,7 +516,7 @@ program
   .command('mcp')
   .description('Run as an MCP server')
   .action(async () => {
-    const { startMcpServer } = await import('./mcp.js');
+    const { startMcpServer } = await import('./mcp-server.js');
     await startMcpServer();
   });
 
