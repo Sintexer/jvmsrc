@@ -3,7 +3,7 @@ import { normalizeObjectSchema, safeParseAsync } from '@modelcontextprotocol/sdk
 import { mcpClassSourceToolPayloadSchema } from './mcp-schemas/index.js';
 
 /**
- * Documents why MCP tools omit outputSchema (see mcp.ts registerTool).
+ * Documents why MCP tools omit outputSchema (see mcp-server.ts registerTool).
  */
 describe('MCP SDK output validation', () => {
   test('z.union payload schemas are not object-normalizable', () => {

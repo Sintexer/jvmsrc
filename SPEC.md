@@ -235,6 +235,7 @@ src/
   resolve-with-cache.ts   ← resolveWithResolutionCache() — cache gate + resolver on miss
   cli.ts                  ← CLI entry point (`get`, `resolve`, `mcp`, …)
   mcp.ts                  ← MCP server entry point
+  mcp-server.ts           ← shared server implementation without automatic startup
 ```
 
 ---
@@ -1016,7 +1017,7 @@ When you run the CLI from this repository via **`bun run src/cli.ts`**, the snip
 
 **Cross-cutting provenance projection:** `get_class_structure`, `get_method_signature`, and `find_in_class_source` default to slim provenance (`libName` + `kind`) in `full=true` JSON. Pass `include: ['provenance']` for the full object with `coordinates` and `jarPath`/`moduleRoot`. Compact text provenance footers omit absolute filesystem paths (coordinates + kind / module name only).
 
-**Agent guidance:** discovery uses compact text and the narrowest tool (`search_classes` → structure `overview` → `get_method_signature` → …). See MCP server instructions in [src/mcp.ts](src/mcp.ts).
+**Agent guidance:** discovery uses compact text and the narrowest tool (`search_classes` → structure `overview` → `get_method_signature` → …). See MCP server instructions in [src/mcp-server.ts](src/mcp-server.ts).
 
 #### 8.1.3 `diagnostics` subcommand
 
@@ -1062,7 +1063,7 @@ On failure, output includes the same actionable guidance as runtime resolution e
 
 ### 8.2 MCP Server
 
-The same core logic is exposed as an MCP server, making the tool available to IDE-integrated agents (Claude Desktop, Cursor, Windsurf, Cline) without shell invocation overhead. The published entry point is **`dist/mcp.js`** (run via `jvmsrc mcp` after install, or `bun run dev:mcp` in this repository).
+The same core logic is exposed as an MCP server, making the tool available to IDE-integrated agents (Claude Desktop, Cursor, Windsurf, Cline) without shell invocation overhead. **`jvmsrc mcp`** and **`node dist/mcp.js`** each start one stdio server using the shared implementation in `src/mcp-server.ts`. In this repository, use `bun run dev:mcp`.
 
 ```json
 {
